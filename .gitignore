@@ -155,3 +155,8 @@ Src/Zle/zle_widget.h
 
 Test/*.tmp
 /.project
+
+compile_flags.txt
+installation/
+obj/
+
