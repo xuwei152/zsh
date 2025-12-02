@@ -1911,50 +1911,24 @@ calclist(int showall)
 mod_export int
 asklist(void)
 {
-    /* Set the cursor below the prompt. */
+    /* Maybe we have to ask if the user wants to see the list. */
+    if ((!minfo.cur || !minfo.asked) &&
+	((complistmax > 0 && listdat.nlist >= complistmax) ||
+	 (complistmax < 0 && listdat.nlines <= -complistmax) ||
+	 (!complistmax && listdat.nlines >= zterm_lines))) {
+	/* Customized: skip interactive prompt and behave as if the user answered no. */
+	minfo.asked = 2;
+	return 1;
+	}
+
+    /* Set the cursor below the prompt only if we actually plan to draw. */
     trashzle();
     showinglist = listshown = 0;
 
     clearflag = (isset(USEZLE) && !termflags && dolastprompt);
     lastlistlen = 0;
 
-    /* Maybe we have to ask if the user wants to see the list. */
-    if ((!minfo.cur || !minfo.asked) &&
-	((complistmax > 0 && listdat.nlist >= complistmax) ||
-	 (complistmax < 0 && listdat.nlines <= -complistmax) ||
-	 (!complistmax && listdat.nlines >= zterm_lines))) {
-	int qup, l;
-
-	zsetterm();
-	l = (listdat.nlist > 0 ?
-	     fprintf(shout, "zsh: do you wish to see all %d possibilities (%d lines)? ",
-		     listdat.nlist, listdat.nlines) :
-	     fprintf(shout, "zsh: do you wish to see all %d lines? ",
-		     listdat.nlines));
-	qup = ((l + zterm_columns - 1) / zterm_columns) - 1;
-	fflush(shout);
-	if (!getzlequery()) {
-	    if (clearflag) {
-		putc('\r', shout);
-		tcmultout(TCUP, TCMULTUP, qup);
-		if (tccan(TCCLEAREOD))
-		    tcout(TCCLEAREOD);
-		tcmultout(TCUP, TCMULTUP, nlnct);
-	    } else
-		putc('\n', shout);
-	    minfo.asked = 2;
-	    return 1;
-	}
-	if (clearflag) {
-	    putc('\r', shout);
-	    tcmultout(TCUP, TCMULTUP, qup);
-	    if (tccan(TCCLEAREOD))
-		tcout(TCCLEAREOD);
-	} else
-	    putc('\n', shout);
-	settyinfo(&shttyinfo);
-	minfo.asked = 1;
-    } else if (minfo.asked == 2)
+    if (minfo.asked == 2)
 	tcmultout(TCUP, TCMULTUP, nlnct);
 
     return (minfo.asked ? minfo.asked - 1 : 0);

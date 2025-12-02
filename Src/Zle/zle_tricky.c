@@ -2699,43 +2699,17 @@ listlist(LinkList l)
 	for (p = data; *p; p++)
 	    nlines += 1 + (strlen(*p) / zterm_columns);
     }
+    max = getiparam("LISTMAX");
+    if ((max && num > max) || (!max && nlines > zterm_lines)) {
+	/* Customized: skip interactive prompt and behave as if the user answered no. */
+	return 1;
+    }
+
     /* Set the cursor below the prompt. */
     trashzle();
 
     tolast = ((zmult == 1) == !!isset(ALWAYSLASTPROMPT));
     clearflag = (isset(USEZLE) && !termflags && tolast);
-
-    max = getiparam("LISTMAX");
-    if ((max && num > max) || (!max && nlines > zterm_lines)) {
-	int qup, l;
-
-	zsetterm();
-	l = (num > 0 ?
-	     fprintf(shout, "zsh: do you wish to see all %d possibilities (%d lines)? ",
-		     num, nlines) :
-	     fprintf(shout, "zsh: do you wish to see all %d lines? ", nlines));
-	qup = ((l + zterm_columns - 1) / zterm_columns) - 1;
-	fflush(shout);
-	if (!getzlequery()) {
-	    if (clearflag) {
-		putc('\r', shout);
-		tcmultout(TCUP, TCMULTUP, qup);
-		if (tccan(TCCLEAREOD))
-		    tcout(TCCLEAREOD);
-		tcmultout(TCUP, TCMULTUP, nlnct);
-	    } else
-		putc('\n', shout);
-	    return 1;
-	}
-	if (clearflag) {
-	    putc('\r', shout);
-	    tcmultout(TCUP, TCMULTUP, qup);
-	    if (tccan(TCCLEAREOD))
-		tcout(TCCLEAREOD);
-	} else
-	    putc('\n', shout);
-	settyinfo(&shttyinfo);
-    }
     lastlistlen = (clearflag ? nlines : 0);
 
     if (ncols) {
